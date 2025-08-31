@@ -1,0 +1,147 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>Book Library</title>
+  <style>
+    body { font-family: Arial, sans-serif; background: #f4f6f9; padding: 20px; }
+    h1, h2 { color: #333; }
+    .box {
+      background: #fff; padding: 15px; margin: 10px 0;
+      border-radius: 8px; box-shadow: 0 2px 5px rgba(0,0,0,0.1);
+    }
+    input, select, button {
+      margin: 5px 0; padding: 8px; border: 1px solid #ccc;
+      border-radius: 4px;
+    }
+    button { background: #007bff; color: white; cursor: pointer; }
+    button:hover { background: #0056b3; }
+    .book { border-bottom: 1px solid #ddd; padding: 8px 0; }
+    .history { font-size: 0.9em; color: #555; }
+  </style>
+</head>
+<body>
+  <h1>📚 My Book Library</h1>
+
+  <!-- Add Book -->
+  <div class="box">
+    <h2>Add Book</h2>
+    <input type="text" id="title" placeholder="Book Title">
+    <input type="text" id="author" placeholder="Author">
+    <select id="category">
+      <option value="Fiction">Fiction</option>
+      <option value="Non-Fiction">Non-Fiction</option>
+      <option value="Science">Science</option>
+      <option value="History">History</option>
+    </select>
+    <button onclick="addBook()">Add Book</button>
+  </div>
+
+  <!-- Search -->
+  <div class="box">
+    <h2>Search Books</h2>
+    <input type="text" id="search" placeholder="Search by title or author" onkeyup="displayBooks()">
+    <select id="filterCategory" onchange="displayBooks()">
+      <option value="All">All Categories</option>
+      <option value="Fiction">Fiction</option>
+      <option value="Non-Fiction">Non-Fiction</option>
+      <option value="Science">Science</option>
+      <option value="History">History</option>
+    </select>
+  </div>
+
+  <!-- Book List -->
+  <div class="box">
+    <h2>Library</h2>
+    <div id="bookList"></div>
+  </div>
+
+  <!-- Borrowing History -->
+  <div class="box">
+    <h2>Borrowing History</h2>
+    <ul id="historyList"></ul>
+  </div>
+
+  <script>
+    let books = JSON.parse(localStorage.getItem("books")) || [];
+    let history = JSON.parse(localStorage.getItem("history")) || [];
+
+    function saveData() {
+      localStorage.setItem("books", JSON.stringify(books));
+      localStorage.setItem("history", JSON.stringify(history));
+    }
+
+    function addBook() {
+      const title = document.getElementById("title").value.trim();
+      const author = document.getElementById("author").value.trim();
+      const category = document.getElementById("category").value;
+
+      if (!title || !author) { alert("Enter book title and author!"); return; }
+
+      books.push({ id: Date.now(), title, author, category, borrowed: false, borrower: "" });
+      saveData();
+      displayBooks();
+
+      document.getElementById("title").value = "";
+      document.getElementById("author").value = "";
+    }
+
+    function toggleBorrow(id) {
+      const book = books.find(b => b.id === id);
+      
+      if (!book.borrowed) {
+        // Borrowing
+        let borrower = prompt("Enter borrower name:");
+        if (!borrower) return; // cancel if no name given
+        book.borrowed = true;
+        book.borrower = borrower;
+
+        let record = `${book.title} by ${book.author} - Borrowed by ${borrower} on ${new Date().toLocaleString()}`;
+        history.unshift(record);
+
+      } else {
+        // Returning
+        let record = `${book.title} by ${book.author} - Returned by ${book.borrower} on ${new Date().toLocaleString()}`;
+        book.borrowed = false;
+        book.borrower = "";
+        history.unshift(record);
+      }
+
+      saveData();
+      displayBooks();
+      displayHistory();
+    }
+
+    function displayBooks() {
+      const list = document.getElementById("bookList");
+      const search = document.getElementById("search").value.toLowerCase();
+      const filter = document.getElementById("filterCategory").value;
+
+      list.innerHTML = "";
+
+      books.filter(b =>
+        (b.title.toLowerCase().includes(search) || b.author.toLowerCase().includes(search)) &&
+        (filter === "All" || b.category === filter)
+      ).forEach(b => {
+        const div = document.createElement("div");
+        div.className = "book";
+        div.innerHTML = `
+          <b>${b.title}</b> by ${b.author} (${b.category}) 
+          - Status: <i>${b.borrowed ? "Borrowed by " + b.borrower : "Available"}</i>
+          <button onclick="toggleBorrow(${b.id})">${b.borrowed ? "Return" : "Borrow"}</button>
+        `;
+        list.appendChild(div);
+      });
+    }
+
+    function displayHistory() {
+      const list = document.getElementById("historyList");
+      list.innerHTML = history.map(h => `<li class="history">${h}</li>`).join("");
+    }
+
+    // Initial render
+    displayBooks();
+    displayHistory();
+  </script>
+</body>
+</html>
